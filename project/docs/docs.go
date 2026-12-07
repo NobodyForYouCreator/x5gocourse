@@ -29,12 +29,24 @@ const docTemplate = `{
                             "items": {
                                 "$ref": "#/definitions/order.Order"
                             }
+                        },
+                        "headers": {
+                            "X-Request-Id": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
                         }
                     },
                     "500": {
                         "description": "Internal error",
                         "schema": {
                             "$ref": "#/definitions/handler.errorResponse"
+                        },
+                        "headers": {
+                            "X-Request-Id": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
                         }
                     }
                 }
@@ -63,18 +75,48 @@ const docTemplate = `{
                         "description": "Created",
                         "schema": {
                             "$ref": "#/definitions/order.Order"
+                        },
+                        "headers": {
+                            "X-Request-Id": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
                         }
                     },
                     "400": {
                         "description": "Invalid JSON or order",
                         "schema": {
                             "$ref": "#/definitions/handler.errorResponse"
+                        },
+                        "headers": {
+                            "X-Request-Id": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
+                        }
+                    },
+                    "413": {
+                        "description": "Request body exceeds 1 MiB",
+                        "schema": {
+                            "$ref": "#/definitions/handler.errorResponse"
+                        },
+                        "headers": {
+                            "X-Request-Id": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
                         }
                     },
                     "500": {
                         "description": "Internal error",
                         "schema": {
                             "$ref": "#/definitions/handler.errorResponse"
+                        },
+                        "headers": {
+                            "X-Request-Id": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
                         }
                     }
                 }
@@ -101,24 +143,48 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/order.Order"
+                        },
+                        "headers": {
+                            "X-Request-Id": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
                         }
                     },
                     "400": {
                         "description": "Invalid ID",
                         "schema": {
                             "$ref": "#/definitions/handler.errorResponse"
+                        },
+                        "headers": {
+                            "X-Request-Id": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
                         }
                     },
                     "404": {
                         "description": "Order not found",
                         "schema": {
                             "$ref": "#/definitions/handler.errorResponse"
+                        },
+                        "headers": {
+                            "X-Request-Id": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
                         }
                     },
                     "500": {
                         "description": "Internal error",
                         "schema": {
                             "$ref": "#/definitions/handler.errorResponse"
+                        },
+                        "headers": {
+                            "X-Request-Id": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
                         }
                     }
                 }
@@ -148,24 +214,48 @@ const docTemplate = `{
                             "items": {
                                 "$ref": "#/definitions/order.StatusChange"
                             }
+                        },
+                        "headers": {
+                            "X-Request-Id": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
                         }
                     },
                     "400": {
                         "description": "Invalid ID",
                         "schema": {
                             "$ref": "#/definitions/handler.errorResponse"
+                        },
+                        "headers": {
+                            "X-Request-Id": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
                         }
                     },
                     "404": {
                         "description": "Order not found",
                         "schema": {
                             "$ref": "#/definitions/handler.errorResponse"
+                        },
+                        "headers": {
+                            "X-Request-Id": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
                         }
                     },
                     "500": {
                         "description": "Internal error",
                         "schema": {
                             "$ref": "#/definitions/handler.errorResponse"
+                        },
+                        "headers": {
+                            "X-Request-Id": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
                         }
                     }
                 }
@@ -204,30 +294,72 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/order.Order"
+                        },
+                        "headers": {
+                            "X-Request-Id": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
                         }
                     },
                     "400": {
                         "description": "Invalid ID, JSON or status",
                         "schema": {
                             "$ref": "#/definitions/handler.errorResponse"
+                        },
+                        "headers": {
+                            "X-Request-Id": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
                         }
                     },
                     "404": {
                         "description": "Order not found",
                         "schema": {
                             "$ref": "#/definitions/handler.errorResponse"
+                        },
+                        "headers": {
+                            "X-Request-Id": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
                         }
                     },
                     "409": {
                         "description": "Status transition is not allowed",
                         "schema": {
                             "$ref": "#/definitions/handler.errorResponse"
+                        },
+                        "headers": {
+                            "X-Request-Id": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
+                        }
+                    },
+                    "413": {
+                        "description": "Request body exceeds 1 MiB",
+                        "schema": {
+                            "$ref": "#/definitions/handler.errorResponse"
+                        },
+                        "headers": {
+                            "X-Request-Id": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
                         }
                     },
                     "500": {
                         "description": "Internal error",
                         "schema": {
                             "$ref": "#/definitions/handler.errorResponse"
+                        },
+                        "headers": {
+                            "X-Request-Id": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
                         }
                     }
                 }
@@ -244,6 +376,12 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/handler.healthResponse"
+                        },
+                        "headers": {
+                            "X-Request-Id": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
                         }
                     }
                 }
@@ -272,6 +410,9 @@ const docTemplate = `{
         },
         "order.CreateOrderInput": {
             "type": "object",
+            "required": [
+                "items"
+            ],
             "properties": {
                 "items": {
                     "type": "array",
@@ -283,6 +424,11 @@ const docTemplate = `{
         },
         "order.Item": {
             "type": "object",
+            "required": [
+                "name",
+                "price",
+                "quantity"
+            ],
             "properties": {
                 "name": {
                     "type": "string"
@@ -300,6 +446,12 @@ const docTemplate = `{
             "properties": {
                 "created_at": {
                     "type": "string"
+                },
+                "history": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/order.StatusChange"
+                    }
                 },
                 "id": {
                     "type": "integer"
@@ -346,6 +498,9 @@ const docTemplate = `{
         },
         "order.UpdateStatusInput": {
             "type": "object",
+            "required": [
+                "status"
+            ],
             "properties": {
                 "status": {
                     "$ref": "#/definitions/order.Status"

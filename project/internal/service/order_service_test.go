@@ -10,10 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// func TestOrderService(t *testing.T) {
-// 	t.Skip("TODO: replace this placeholder with table-driven unit tests")
-// }
-
 type fakeRepository struct {
 	saved order.Order
 }
@@ -35,7 +31,7 @@ func (r *fakeRepository) List(_ context.Context) ([]order.Order, error) {
 	return []order.Order{r.saved}, nil
 }
 
-func (r *fakeRepository) Update(_ context.Context, value order.Order) (order.Order, error) {
+func (r *fakeRepository) Update(_ context.Context, value order.Order, _ order.Status) (order.Order, error) {
 	r.saved = value
 	return value, nil
 }

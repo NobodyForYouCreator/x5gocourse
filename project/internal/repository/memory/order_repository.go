@@ -22,8 +22,6 @@ func NewOrderRepository() *OrderRepository {
 }
 
 func (r *OrderRepository) Create(_ context.Context, value order.Order) (order.Order, error) {
-	// assign an ID and store the order.
-	// return order.Order{}, order.ErrNotImplemented
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -34,8 +32,6 @@ func (r *OrderRepository) Create(_ context.Context, value order.Order) (order.Or
 }
 
 func (r *OrderRepository) GetByID(_ context.Context, id int64) (order.Order, error) {
-	// return ErrOrderNotFound when the order does not exist.
-	// return order.Order{}, order.ErrNotImplemented
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -48,8 +44,6 @@ func (r *OrderRepository) GetByID(_ context.Context, id int64) (order.Order, err
 }
 
 func (r *OrderRepository) List(_ context.Context) ([]order.Order, error) {
-	// return all stored orders in creation order without exposing mutable internal state.
-	// return nil, order.ErrNotImplemented
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -60,13 +54,15 @@ func (r *OrderRepository) List(_ context.Context) ([]order.Order, error) {
 	return orders, nil
 }
 
-func (r *OrderRepository) Update(_ context.Context, value order.Order) (order.Order, error) {
-	// replace an existing order or return ErrOrderNotFound.
+func (r *OrderRepository) Update(_ context.Context, value order.Order, previous order.Status) (order.Order, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
 	for i, saved := range r.items {
 		if saved.ID == value.ID {
+			if saved.Status != previous {
+				return order.Order{}, order.ErrStatusChanged
+			}
 			r.items[i] = cloneOrder(value)
 			return value, nil
 		}

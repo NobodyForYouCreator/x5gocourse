@@ -48,26 +48,15 @@ func NewRouter(service OrderService, logger *slog.Logger) http.Handler {
 	return router
 }
 
-// func oneOrderRequestAtATime(next http.Handler) http.Handler {
-// 	busy := make(chan struct{}, 1)
-// 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-// 		select {
-// 		case busy <- struct{}{}:
-// 			defer func() { <-busy }()
-// 		case <-r.Context().Done():
-// 			return
-// 		}
-// 		next.ServeHTTP(w, r)
-// 	})
-// }
-
 // @Summary Create order
 // @Accept json
 // @Produce json
 // @Param input body order.CreateOrderInput true "Order items"
 // @Success 201 {object} order.Order
 // @Failure 400 {object} errorResponse "Invalid JSON or order"
+// @Failure 413 {object} errorResponse "Request body exceeds 1 MiB"
 // @Failure 500 {object} errorResponse "Internal error"
+// @Header all {string} X-Request-Id "Request ID"
 // @Router /api/v1/orders [post]
 func (h *Handler) createOrder(w http.ResponseWriter, r *http.Request) {
 	var input order.CreateOrderInput
@@ -87,6 +76,7 @@ func (h *Handler) createOrder(w http.ResponseWriter, r *http.Request) {
 // @Produce json
 // @Success 200 {array} order.Order
 // @Failure 500 {object} errorResponse "Internal error"
+// @Header all {string} X-Request-Id "Request ID"
 // @Router /api/v1/orders [get]
 func (h *Handler) listOrders(w http.ResponseWriter, r *http.Request) {
 	values, err := h.service.List(r.Context())
@@ -104,6 +94,7 @@ func (h *Handler) listOrders(w http.ResponseWriter, r *http.Request) {
 // @Failure 400 {object} errorResponse "Invalid ID"
 // @Failure 404 {object} errorResponse "Order not found"
 // @Failure 500 {object} errorResponse "Internal error"
+// @Header all {string} X-Request-Id "Request ID"
 // @Router /api/v1/orders/{id} [get]
 func (h *Handler) getOrder(w http.ResponseWriter, r *http.Request) {
 	id, ok := readOrderID(w, r)
@@ -128,7 +119,9 @@ func (h *Handler) getOrder(w http.ResponseWriter, r *http.Request) {
 // @Failure 400 {object} errorResponse "Invalid ID, JSON or status"
 // @Failure 404 {object} errorResponse "Order not found"
 // @Failure 409 {object} errorResponse "Status transition is not allowed"
+// @Failure 413 {object} errorResponse "Request body exceeds 1 MiB"
 // @Failure 500 {object} errorResponse "Internal error"
+// @Header all {string} X-Request-Id "Request ID"
 // @Router /api/v1/orders/{id}/status [patch]
 func (h *Handler) updateStatus(w http.ResponseWriter, r *http.Request) {
 	id, ok := readOrderID(w, r)
@@ -156,6 +149,7 @@ func (h *Handler) updateStatus(w http.ResponseWriter, r *http.Request) {
 // @Failure 400 {object} errorResponse "Invalid ID"
 // @Failure 404 {object} errorResponse "Order not found"
 // @Failure 500 {object} errorResponse "Internal error"
+// @Header all {string} X-Request-Id "Request ID"
 // @Router /api/v1/orders/{id}/history [get]
 func (h *Handler) getHistory(w http.ResponseWriter, r *http.Request) {
 	id, ok := readOrderID(w, r)
@@ -180,13 +174,27 @@ func readOrderID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	return id, true
 }
 
+const maxJSONBody = 1 << 20
+
 func readJSON(w http.ResponseWriter, r *http.Request, value any) bool {
-	decoder := json.NewDecoder(r.Body)
-	if decoder.Decode(value) != nil || decoder.Decode(new(any)) != io.EOF {
-		writeError(w, http.StatusBadRequest, "invalid JSON", "INVALID_JSON")
-		return false
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody))
+	decoder.DisallowUnknownFields()
+
+	err := decoder.Decode(value)
+	if err == nil {
+		err = decoder.Decode(new(any))
+		if err == io.EOF {
+			return true
+		}
 	}
-	return true
+
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		writeError(w, http.StatusRequestEntityTooLarge, "request body too large", "REQUEST_BODY_TOO_LARGE")
+	} else {
+		writeError(w, http.StatusBadRequest, "invalid JSON", "INVALID_JSON")
+	}
+	return false
 }
 
 func (h *Handler) writeServiceError(w http.ResponseWriter, err error) {
@@ -216,18 +224,11 @@ type healthResponse struct {
 // @Summary Check service availability
 // @Produce json
 // @Success 200 {object} healthResponse
+// @Header all {string} X-Request-Id "Request ID"
 // @Router /health [get]
 func (h *Handler) health(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, healthResponse{Status: "ok"})
 }
-
-// func (h *Handler) notImplemented(w http.ResponseWriter, _ *http.Request) {
-// 	// TODO: replace this placeholder with separate handlers for every endpoint.
-// 	writeJSON(w, http.StatusNotImplemented, errorResponse{
-// 		Error: "endpoint is not implemented",
-// 		Code:  "NOT_IMPLEMENTED",
-// 	})
-// }
 
 type errorResponse struct {
 	Error string `json:"error"`

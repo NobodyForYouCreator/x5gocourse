@@ -2,16 +2,15 @@ package service
 
 import (
 	"context"
+	"errors"
 	"math"
 	"strings"
-	"sync"
 	"time"
 
 	"example.com/order-service/internal/order"
 )
 
 type OrderService struct {
-	statusMu   sync.Mutex
 	repository order.Repository
 }
 
@@ -20,9 +19,6 @@ func NewOrderService(repository order.Repository) *OrderService {
 }
 
 func (s *OrderService) Create(ctx context.Context, input order.CreateOrderInput) (order.Order, error) {
-	// validate input, calculate total, set initial status and history,
-	// then save the order through the repository interface.
-	// return order.Order{}, order.ErrNotImplemented
 	if len(input.Items) == 0 {
 		return order.Order{}, order.ErrInvalidOrder
 	}
@@ -55,59 +51,53 @@ func (s *OrderService) Create(ctx context.Context, input order.CreateOrderInput)
 }
 
 func (s *OrderService) GetByID(ctx context.Context, id int64) (order.Order, error) {
-	// implement the scenario through the repository interface.
-	// return order.Order{}, order.ErrNotImplemented
 	return s.repository.GetByID(ctx, id)
 }
 
 func (s *OrderService) List(ctx context.Context) ([]order.Order, error) {
-	// implement the scenario through the repository interface.
-	// return nil, order.ErrNotImplemented
 	return s.repository.List(ctx)
 }
 
 func (s *OrderService) UpdateStatus(ctx context.Context, id int64, status order.Status) (order.Order, error) {
-	// validate the requested transition, update current status and history,
-	// then persist the changed order.
-	// return order.Order{}, order.ErrNotImplemented
-	s.statusMu.Lock()
-	defer s.statusMu.Unlock()
-
 	switch status {
 	case order.StatusNew, order.StatusProcessing, order.StatusCompleted, order.StatusCancelled:
 	default:
 		return order.Order{}, order.ErrInvalidStatus
 	}
 
-	value, err := s.repository.GetByID(ctx, id)
-	if err != nil {
-		return order.Order{}, err
+	for {
+		value, err := s.repository.GetByID(ctx, id)
+		if err != nil {
+			return order.Order{}, err
+		}
+
+		var allowed bool
+		switch value.Status {
+		case order.StatusNew:
+			allowed = status == order.StatusProcessing || status == order.StatusCancelled
+		case order.StatusProcessing:
+			allowed = status == order.StatusCompleted || status == order.StatusCancelled
+		}
+
+		if !allowed {
+			return order.Order{}, order.ErrInvalidStatusTransition
+		}
+
+		previous := value.Status
+		value.Status = status
+		value.History = append(value.History, order.StatusChange{
+			Status:    status,
+			ChangedAt: time.Now().UTC(),
+		})
+
+		updated, err := s.repository.Update(ctx, value, previous)
+		if !errors.Is(err, order.ErrStatusChanged) {
+			return updated, err
+		}
 	}
-
-	var allowed bool
-	switch value.Status {
-	case order.StatusNew:
-		allowed = status == order.StatusProcessing || status == order.StatusCancelled
-	case order.StatusProcessing:
-		allowed = status == order.StatusCompleted || status == order.StatusCancelled
-	}
-
-	if !allowed {
-		return order.Order{}, order.ErrInvalidStatusTransition
-	}
-
-	value.Status = status
-	value.History = append(value.History, order.StatusChange{
-		Status:    status,
-		ChangedAt: time.Now().UTC(),
-	})
-
-	return s.repository.Update(ctx, value)
 }
 
 func (s *OrderService) History(ctx context.Context, id int64) ([]order.StatusChange, error) {
-	// return status changes in chronological order.
-	// return nil, order.ErrNotImplemented
 	value, err := s.repository.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
